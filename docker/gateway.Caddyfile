@@ -18,9 +18,17 @@ http://:8080 {
 	}
 }
 
-# The app's only way out: two MiniMax API calls.
-http:// {
-	bind unix/{$SOCKET_DIR}/llm.sock|0660
+# One provider: its socket name, its API origin, its host name and its key.
+(provider) {
+	bind unix/{$SOCKET_DIR}/{args[0]}.sock|0660
+	# These providers accept response_format but do not follow the schema, so answers fail to
+	# parse. A 400 makes OpenHack put the schema in the prompt instead, which works. The pattern
+	# matches the JSON key only: in quoted source code it would be escaped.
+	@schema {
+		method POST
+		path /v1/chat/completions
+		expression `{http.request.body}.contains('"response_format":')`
+	}
 	@chat {
 		method POST
 		path /v1/chat/completions
@@ -29,30 +37,31 @@ http:// {
 		method GET
 		path /v1/models
 	}
-	# MiniMax accepts response_format but does not follow the schema when tools are offered, so
-	# answers fail to parse. A 400 makes OpenHack put the schema in the prompt instead, which
-	# works. The pattern matches the JSON key only: in quoted source code it would be escaped.
-	@schema {
-		method POST
-		path /v1/chat/completions
-		expression `{http.request.body}.contains('"response_format":')`
-	}
 	handle @schema {
 		respond "{}" 400
 	}
 	handle @chat {
-		reverse_proxy https://api.minimax.io {
-			header_up Host api.minimax.io
-			header_up Authorization "Bearer {env.MINIMAX_API_KEY}"
+		reverse_proxy {args[1]} {
+			header_up Host {args[2]}
+			header_up Authorization "Bearer {args[3]}"
 		}
 	}
 	handle @models {
-		reverse_proxy https://api.minimax.io {
-			header_up Host api.minimax.io
-			header_up Authorization "Bearer {env.MINIMAX_API_KEY}"
+		reverse_proxy {args[1]} {
+			header_up Host {args[2]}
+			header_up Authorization "Bearer {args[3]}"
 		}
 	}
 	handle {
 		respond "Not allowed" 403
 	}
+}
+
+# The app's only ways out: two API calls to each provider below.
+http://minimax.internal {
+	import provider llm https://api.minimax.io api.minimax.io {env.MINIMAX_API_KEY}
+}
+
+http://ollama.internal {
+	import provider ollama https://ollama.com ollama.com {env.OLLAMA_API_KEY}
 }

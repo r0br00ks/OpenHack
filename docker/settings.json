@@ -9,10 +9,22 @@
       "api": "chat_completions",
       "auth": "none",
       "header": ""
+    },
+    {
+      "id": "6f70656e-6861-4b00-8000-6f6c6c616d61",
+      "name": "Ollama Cloud",
+      "baseUrl": "http://127.0.0.1:7071/v1",
+      "api": "chat_completions",
+      "auth": "none",
+      "header": ""
     }
   ],
   "workers": 6,
   "maxScanUsd": 10,
   "updateCheck": false,
-  "telemetry": false
+  "telemetry": false,
+  "models": {
+    "custom:6f70656e-6861-4b00-8000-6d696e696d61": "MiniMax-M4",
+    "custom:6f70656e-6861-4b00-8000-6f6c6c616d61": "glm-5.3"
+  }
 }

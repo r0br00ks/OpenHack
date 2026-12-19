@@ -10,8 +10,17 @@ http:// {
 	reverse_proxy 127.0.0.1:6969
 }
 
-# Model: from OpenHack to the gateway, which adds the key.
+# Models: from OpenHack to the gateway, which adds the key. One local port per provider.
 http://127.0.0.1:7070 {
 	bind 127.0.0.1
-	reverse_proxy unix/{$SOCKET_DIR}/llm.sock
+	reverse_proxy unix/{$SOCKET_DIR}/llm.sock {
+		header_up Host minimax.internal
+	}
+}
+
+http://127.0.0.1:7071 {
+	bind 127.0.0.1
+	reverse_proxy unix/{$SOCKET_DIR}/ollama.sock {
+		header_up Host ollama.internal
+	}
 }
