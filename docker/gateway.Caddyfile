@@ -8,13 +8,30 @@
 # rewritten. Origin is rewritten only when it is this site: any other origin reaches
 # OpenHack unchanged and is refused there.
 http://:8080 {
-	basic_auth {
-		{$DASHBOARD_USER:ronald} {$DASHBOARD_PASSWORD_HASH}
+	# For the deployer: says whether OpenHack answers, and nothing else.
+	handle /healthz {
+		rewrite * /api/health
+		reverse_proxy unix/{$SOCKET_DIR}/app.sock {
+			header_up Host 127.0.0.1:6969
+			header_up -Origin
+			@up status 200
+			handle_response @up {
+				respond "ok" 200
+			}
+			handle_response {
+				respond "unavailable" 503
+			}
+		}
 	}
-	reverse_proxy unix/{$SOCKET_DIR}/app.sock {
-		header_up Host 127.0.0.1:6969
-		header_up Origin "^https://openhack\.brookshome\.party$" "http://127.0.0.1:6969"
-		header_up -Authorization
+	handle {
+		basic_auth {
+			{$DASHBOARD_USER:ronald} {$DASHBOARD_PASSWORD_HASH}
+		}
+		reverse_proxy unix/{$SOCKET_DIR}/app.sock {
+			header_up Host 127.0.0.1:6969
+			header_up Origin "^https://openhack\.brookshome\.party$" "http://127.0.0.1:6969"
+			header_up -Authorization
+		}
 	}
 }
 

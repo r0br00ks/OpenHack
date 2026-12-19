@@ -1,8 +1,7 @@
-# Deployed by the VPS Coolify to the Dockerfarm; see docker/README.md.
+# Image built by .github/workflows/build-deploy.yml. Deployed by the VPS Coolify to the Dockerfarm; see docker/README.md.
 services:
   app:
-    build: .
-    image: openhack-local:coolify
+    image: ghcr.io/r0br00ks/openhack:${IMAGE_TAG:-latest}
     command: ["bash", "/app/docker/app.sh"]
     network_mode: none
     environment:
@@ -28,8 +27,7 @@ services:
       start_period: 30s
 
   gateway:
-    build: .
-    image: openhack-local:coolify
+    image: ghcr.io/r0br00ks/openhack:${IMAGE_TAG:-latest}
     command: ["bash", "/app/docker/gateway.sh"]
     depends_on: [app]
     environment:

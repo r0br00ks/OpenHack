@@ -1,0 +1,9 @@
+# Read by the deploy-poller on the VPS (CP-2026-12-03-01).
+app: openhack
+image: openhack
+branch: coolify
+coolify_uuid: vndcgfohdymwcnjoapxeosyj
+project: dev
+port: 2923
+dns: openhack.brookshome.party
+health: /healthz
