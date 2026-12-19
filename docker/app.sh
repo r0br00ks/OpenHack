@@ -2,6 +2,9 @@
 # The app container has no network. It is reached, and reaches the model, only
 # through the two unix sockets it shares with the gateway container.
 set -euo pipefail
+# Coolify hands every variable to every service. Start again without the Bitwarden token, so it
+# is not in the environment of any process here, this one included.
+if [ -n "${BWS_ACCESS_TOKEN+set}" ]; then exec env -u BWS_ACCESS_TOKEN bash "$0"; fi
 home="${OPENHACK_HOME:-/data}"
 sockets="${SOCKET_DIR:-/run/openhack}"
 here="$(dirname "$0")"
@@ -10,8 +13,6 @@ here="$(dirname "$0")"
 [ -e "$home/settings.json" ] || install -m 600 "$here/settings.json" "$home/settings.json"
 
 rm -f "$sockets/app.sock"
-# Coolify hands every variable of the app to every service; neither process here needs the token.
-unset BWS_ACCESS_TOKEN
 SOCKET_DIR="$sockets" caddy run --config "$here/app.Caddyfile" --adapter caddyfile &
 caddy_pid=$!
 bun "${OPENHACK_CLI:-/app/dist/cli.js}" dashboard --no-open --port 6969 --home "$home" &

@@ -29,6 +29,17 @@ http:// {
 		method GET
 		path /v1/models
 	}
+	# MiniMax accepts response_format but does not follow the schema when tools are offered, so
+	# answers fail to parse. A 400 makes OpenHack put the schema in the prompt instead, which
+	# works. The pattern matches the JSON key only: in quoted source code it would be escaped.
+	@schema {
+		method POST
+		path /v1/chat/completions
+		expression `{http.request.body}.contains('"response_format":')`
+	}
+	handle @schema {
+		respond "{}" 400
+	}
 	handle @chat {
 		reverse_proxy https://api.minimax.io {
 			header_up Host api.minimax.io
