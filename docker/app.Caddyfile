@@ -1,0 +1,17 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+# Dashboard: from the gateway to OpenHack.
+http:// {
+	bind unix/{$SOCKET_DIR}/app.sock|0660
+	reverse_proxy 127.0.0.1:6969
+}
+
+# Model: from OpenHack to the gateway, which adds the key.
+http://127.0.0.1:7070 {
+	bind 127.0.0.1
+	reverse_proxy unix/{$SOCKET_DIR}/llm.sock
+}

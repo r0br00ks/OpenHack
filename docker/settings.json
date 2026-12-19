@@ -1,0 +1,18 @@
+{
+  "provider": "custom:6f70656e-6861-4b00-8000-6d696e696d61",
+  "model": "MiniMax-M4",
+  "customEndpoints": [
+    {
+      "id": "6f70656e-6861-4b00-8000-6d696e696d61",
+      "name": "MiniMax",
+      "baseUrl": "http://127.0.0.1:7070/v1",
+      "api": "chat_completions",
+      "auth": "none",
+      "header": ""
+    }
+  ],
+  "workers": 6,
+  "maxScanUsd": 10,
+  "updateCheck": false,
+  "telemetry": false
+}

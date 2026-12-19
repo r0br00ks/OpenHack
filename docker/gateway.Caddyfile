@@ -1,0 +1,47 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+# Dashboard, behind a password. OpenHack itself accepts only localhost requests, so Host is
+# rewritten. Origin is rewritten only when it is this site: any other origin reaches
+# OpenHack unchanged and is refused there.
+http://:8080 {
+	basic_auth {
+		{$DASHBOARD_USER:ronald} {$DASHBOARD_PASSWORD_HASH}
+	}
+	reverse_proxy unix/{$SOCKET_DIR}/app.sock {
+		header_up Host 127.0.0.1:6969
+		header_up Origin "^https://openhack\.brookshome\.party$" "http://127.0.0.1:6969"
+		header_up -Authorization
+	}
+}
+
+# The app's only way out: two MiniMax API calls.
+http:// {
+	bind unix/{$SOCKET_DIR}/llm.sock|0660
+	@chat {
+		method POST
+		path /v1/chat/completions
+	}
+	@models {
+		method GET
+		path /v1/models
+	}
+	handle @chat {
+		reverse_proxy https://api.minimax.io {
+			header_up Host api.minimax.io
+			header_up Authorization "Bearer {env.MINIMAX_API_KEY}"
+		}
+	}
+	handle @models {
+		reverse_proxy https://api.minimax.io {
+			header_up Host api.minimax.io
+			header_up Authorization "Bearer {env.MINIMAX_API_KEY}"
+		}
+	}
+	handle {
+		respond "Not allowed" 403
+	}
+}

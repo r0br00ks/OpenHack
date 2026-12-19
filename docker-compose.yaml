@@ -1,0 +1,59 @@
+# Deployed by the VPS Coolify to the Dockerfarm; see docker/README.md.
+services:
+  app:
+    build: .
+    image: openhack-local:coolify
+    command: ["bash", "/app/docker/app.sh"]
+    network_mode: none
+    environment:
+      OPENHACK_HOME: /data
+      OPENHACK_TELEMETRY: "0"
+      OPENHACK_NO_UPDATE_CHECK: "1"
+      BWS_ACCESS_TOKEN: ""
+    volumes:
+      - openhack-data:/data
+      - openhack-projects:/projects:ro
+      - openhack-run:/run/openhack
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    pids_limit: 512
+    stop_grace_period: 30s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:6969/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  gateway:
+    build: .
+    image: openhack-local:coolify
+    command: ["bash", "/app/docker/gateway.sh"]
+    depends_on: [app]
+    environment:
+      BWS_ACCESS_TOKEN: ${BWS_ACCESS_TOKEN}
+      DASHBOARD_PASSWORD_SECRET_ID: ${DASHBOARD_PASSWORD_SECRET_ID}
+      MINIMAX_SECRET_ID: ${MINIMAX_SECRET_ID}
+    ports:
+      - "100.93.251.35:2923:8080"
+    volumes:
+      - openhack-projects:/projects
+      - openhack-run:/run/openhack
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 256
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "--unix-socket", "/run/openhack/app.sock", "-H", "Host: 127.0.0.1:6969", "http://localhost/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+volumes:
+  openhack-data:
+  openhack-projects:
+  openhack-run:
